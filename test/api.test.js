@@ -40,6 +40,17 @@ test('Instagram anahtarıyla son gönderiler', async () => {
   delete process.env.IG_TOKEN;
 });
 
+test('işletme anahtarı: graph.facebook.com üzerinden', async () => {
+  globalThis.fetch = sahteFetch([...TCMB,
+    ['graph.facebook.com/v23.0/17841471430720116/media', { data: Array.from({ length: 7 }, (_, i) => ({ caption: 'Kısa haber ' + i, media_type: 'IMAGE', media_url: 'https://cdn/' + i + '.jpg', permalink: 'https://instagram.com/p/' + i, timestamp: '2026-12-14T10:00:00+0000' })) }],
+  ]);
+  process.env.IG_TOKEN = 'y';
+  const m = await veriTopla();
+  assert.deepEqual(m.notlar, []);
+  assert.equal(m.gonderiler.length, 7);
+  delete process.env.IG_TOKEN;
+});
+
 test('Merkez Bankası cevap vermezse son bilinen değerler', async () => {
   globalThis.fetch = sahteFetch([['tcmb.gov.tr', new Error('zaman aşımı')]]);
   const m = await veriTopla();

@@ -12,6 +12,7 @@
  *                     kendiliğinden yenileyip saklamak için. Yoksa IG_TOKEN 60 gün sonra biter.
  */
 import { model, faizHesapla, bugunTR, AYLAR } from '../veri/model.js';
+import { IG_HESAP_ID } from '../veri/sabit.js';
 import { TCMB_SAYFA, tufeTablosu, tufeTablodan, faizTablosu } from '../veri/tcmb.js';
 
 const BEKLE = 8000;
@@ -40,18 +41,24 @@ async function kv(komut) {
 
 async function igAnahtar() {
   let tok = process.env.IG_TOKEN || null, son = 0;
+  const kvVar = !!process.env.KV_REST_API_URL;
   try {
     const kayit = await kv(['GET', 'ig_token']);
     if (kayit) ({ tok, son } = JSON.parse(kayit));
   } catch { /* KV yoksa ortam değişkeni */ }
   if (!tok) return null;
-  // Haftada bir yenile: anahtar 60 gün geçerli, her yenilemede süre baştan başlar.
-  if (Date.now() - son > 7 * 864e5 && process.env.KV_REST_API_URL) {
+  /*
+   * Instagram anahtarı 60 gün geçerli; yenilendikçe süre baştan başlar.
+   * KV varsa yeni anahtar saklanır ve haftada bir yenilenir. KV yoksa her önbellek
+   * yenilemesinde (günde birkaç kez) yenileme istenir: Instagram aynı anahtarın
+   * süresini uzatır. Yenileme olmazsa site yedek gönderilere döner.
+   */
+  if (!kvVar || Date.now() - son > 7 * 864e5) {
     try {
       const y = await getir('https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=' + encodeURIComponent(tok));
       if (y.access_token) {
         tok = y.access_token;
-        await kv(['SET', 'ig_token', JSON.stringify({ tok, son: Date.now() })]);
+        if (kvVar) await kv(['SET', 'ig_token', JSON.stringify({ tok, son: Date.now() })]);
       }
     } catch { /* eski anahtarla devam */ }
   }
@@ -68,7 +75,16 @@ function kisalt(c) {
 export async function igGonderiler() {
   const tok = await igAnahtar();
   if (!tok) return null;
-  const j = await getir('https://graph.instagram.com/me/media?fields=caption,media_type,media_url,thumbnail_url,permalink,timestamp&limit=14&access_token=' + encodeURIComponent(tok));
+  const alan = 'fields=caption,media_type,media_url,thumbnail_url,permalink,timestamp&limit=14&access_token=' + encodeURIComponent(tok);
+  let j;
+  try {
+    // Instagram girişiyle alınan anahtar
+    j = await getir('https://graph.instagram.com/me/media?' + alan);
+  } catch (e) {
+    // Meta işletme (sistem kullanıcısı) anahtarı
+    try { j = await getir('https://graph.facebook.com/v23.0/' + IG_HESAP_ID + '/media?' + alan); }
+    catch { throw e; }
+  }
   return (j.data || []).map((x) => {
     const src = x.media_type === 'VIDEO' ? x.thumbnail_url : x.media_url;
     const t = x.timestamp ? new Date(x.timestamp) : null;

@@ -11,6 +11,9 @@
  *     `tahmini: true` işaretini kaldır, kayan tarih varsa düzelt.
  */
 
+// @portofinans'ın Instagram hesap numarası (gizli değil, Meta panelinde görünür).
+export const IG_HESAP_ID = '17841471430720116';
+
 // Servis cevap vermezse gösterilecek son bilinen değerler.
 export const yedek = {
   politikaFaizi: { oran: 36, birYilOnce: 38 },
