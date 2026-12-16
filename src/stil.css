@@ -321,7 +321,7 @@ html.anim .latest.in .strip a{clip-path:inset(0 0 0 0)}
 .chan a{isolation:isolate;position:relative}
 .chan a::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(242,181,68,.09),rgba(242,181,68,0) 75%);transform:scaleX(0);transform-origin:left;transition:transform .7s var(--ease)}
 .chan a:hover::before{transform:scaleX(1)}
-@media (prefers-reduced-motion:reduce){.rl{transition:none}.hdr.gizli{transform:none}}
+html.static .rl{transition:none}html.static .hdr.gizli{transform:none}
 
 /* ---- 10/10 turu ---- */
 :root{--mut:rgba(226,232,243,.66)}
@@ -413,13 +413,12 @@ html.anim .pano.in img{clip-path:none;transform:scale(1.02)}
   .cal-d.w{height:auto;display:block;align-self:start;line-height:1.2}
   .num.money{font-size:50px}
 }
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
-  .post,.post img,.btn,.chan-n,.go,.pano img{transform:none!important;translate:none!important}
-  #cal-h .w{opacity:1!important}
-  .rv,h2.sp2,.strip a{opacity:1!important;transform:none!important}
-  .track{animation:none!important}
-}
+/* hareketi azalt: tarayıcı ayarı ya da ?static=1 (sayfa başındaki betik html'e "static" ekler) */
+html.static *,html.static *::before,html.static *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html.static :is(.post,.post img,.btn,.chan-n,.go,.pano img){transform:none!important;translate:none!important}
+html.static #cal-h .w{opacity:1!important}
+html.static :is(.rv,h2.sp2,.strip a){opacity:1!important;transform:none!important}
+html.static .track{animation:none!important}
 
 /* ---- 4. tur ---- */
 :root{--mut:rgba(226,232,243,.72)}

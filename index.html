@@ -19,7 +19,9 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script>
   (function () {
-    var s = /[?&]static=1/.test(location.search) || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    // ?hareket=1 cihazda "hareketi azalt" açık olsa da animasyonu gösterir (tanıtım için)
+    var zorla = /[?&]hareket=1/.test(location.search);
+    var s = !zorla && (/[?&]static=1/.test(location.search) || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
     document.documentElement.classList.add(s ? 'static' : 'anim');
     if (!s && window.matchMedia) { var q = matchMedia('(prefers-reduced-motion: reduce)'); (q.addEventListener ? q.addEventListener('change', go) : q.addListener(go)); }
     function go(e) { if (e.matches) { var h = document.documentElement; h.classList.remove('anim'); h.classList.add('static', 'ready'); document.querySelectorAll('.rv,.pano,.latest').forEach(function (x) { x.classList.add('in'); }); } }
