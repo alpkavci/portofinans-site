@@ -47,7 +47,7 @@ function isGunu(y, m, d) {
 
 function faizKarti(faiz, bugun) {
   const kararlar = takvim.filter((x) => x.tur === 'faiz' && x.tarih <= bugun);
-  const son = kararlar.length ? kararlar[kararlar.length - 1].tarih : null;
+  const son = faiz.karar !== undefined ? faiz.karar : (kararlar.length ? kararlar[kararlar.length - 1].tarih : null);
   const [, m, d] = son ? son.split('-').map(Number) : [0, 0, 0];
   let metin = '';
   if (son) {
@@ -128,31 +128,33 @@ export function model({ faiz, tufe, gonderiler, bugun = bugunTR(), kaynak = 'yed
   };
 }
 
-/* ---- EVDS cevabından hesap ---- */
+/* ---- faiz tablosundan kart verisi ---- */
 
-// EVDS satırları: [{ tarih: Date-sıralanabilir 'YYYY-MM' ya da 'YYYY-MM-DD', deger: Number }]
-export function tufeHesapla(seri) {
-  const s = seri.filter((x) => Number.isFinite(x.deger)).sort((a, b) => (a.tarih < b.tarih ? -1 : 1));
-  if (s.length < 25) return null;
-  const n = s.length - 1;
-  const yuzde = (a, b) => Math.round((a / b - 1) * 10000) / 100;
-  const ort = (bas, son) => s.slice(bas, son + 1).reduce((t, x) => t + x.deger, 0) / (son - bas + 1);
-  return {
-    donem: s[n].tarih.slice(0, 7),
-    yillik: yuzde(s[n].deger, s[n - 12].deger),
-    oncekiYillik: yuzde(s[n - 1].deger, s[n - 13].deger),
-    onIkiAylikOrtalama: yuzde(ort(n - 11, n), ort(n - 23, n - 12)),
-  };
+function gunEkle(iso, n) {
+  const t = new Date(iso + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10);
 }
 
+/*
+ * seri: yürürlük tarihli faiz değişiklikleri (yalnız değişen günler).
+ * Faiz değişmezse tabloya satır eklenmez; bu yüzden bir kararın "değiştirmedi"
+ * olduğu, karardan 2 gün geçince kabul edilir. O zamana kadar bir önceki karar anlatılır.
+ */
 export function faizHesapla(seri, bugun = bugunTR()) {
-  const s = seri.filter((x) => Number.isFinite(x.deger) && x.tarih <= bugun).sort((a, b) => (a.tarih < b.tarih ? -1 : 1));
+  const s = seri.filter((x) => Number.isFinite(x.deger) && x.tarih <= bugun);
   if (!s.length) return null;
-  const oran = s[s.length - 1].deger;
-  const kararlar = takvim.filter((x) => x.tur === 'faiz' && x.tarih <= bugun);
-  const son = kararlar.length ? kararlar[kararlar.length - 1].tarih : null;
-  const once = son ? s.filter((x) => x.tarih < son).pop() : null;
-  const y = Number(bugun.slice(0, 4)) - 1 + bugun.slice(4);
-  const gecen = s.filter((x) => x.tarih <= y).pop();
-  return { oran, oncesi: once ? once.deger : oran, birYilOnce: gecen ? gecen.deger : null };
+  const kararlar = takvim.filter((x) => x.tur === 'faiz' && x.tarih <= bugun).map((x) => x.tarih);
+  let karar = null;
+  for (let i = kararlar.length - 1; i >= 0; i--) {
+    const d = kararlar[i];
+    if (gunEkle(d, 2) <= bugun || s.some((x) => x.tarih > d && x.tarih <= gunEkle(d, 7))) { karar = d; break; }
+  }
+  const oranTarih = (t) => { const r = s.filter((x) => x.tarih <= t).pop(); return r ? r.deger : null; };
+  const oran = karar ? oranTarih(gunEkle(karar, 7)) : s[s.length - 1].deger;
+  const gecen = String(Number(bugun.slice(0, 4)) - 1) + bugun.slice(4);
+  return {
+    oran,
+    oncesi: karar ? oranTarih(karar) : oran,
+    birYilOnce: oranTarih(gecen),
+    karar,
+  };
 }

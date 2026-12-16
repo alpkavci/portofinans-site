@@ -1,7 +1,7 @@
 /*
  * PortoFinans sitesinin elle tutulan tek dosyası.
  *
- * Rakamlar kendiliğinden EVDS'ten (Merkez Bankası) gelir; buradaki değerler
+ * Faiz ve enflasyon kendiliğinden Merkez Bankası'nın açık sayfalarından gelir; buradaki değerler
  * yalnızca servis cevap vermezse gösterilen son bilinen değerlerdir.
  *
  * Yılda bir yapılacaklar:
@@ -10,14 +10,6 @@
  *   - TÜİK yeni yılın veri takvimini açıklayınca enflasyon tarihlerindeki
  *     `tahmini: true` işaretini kaldır, kayan tarih varsa düzelt.
  */
-
-export const evds = {
-  adres: 'https://evds3.tcmb.gov.tr/igmevdsms-dis/',
-  // Tüketici fiyat endeksi (genel, aylık). Seri değişirse yalnız burayı güncelle.
-  tufe: 'TP.FG.J0',
-  // Politika faizi (bir hafta vadeli repo). Seri değişirse yalnız burayı güncelle.
-  politikaFaizi: 'TP.PY.P06.1HI',
-};
 
 // Servis cevap vermezse gösterilecek son bilinen değerler.
 export const yedek = {
@@ -37,6 +29,8 @@ export const asgariUcret = [
  * tahmini: true → resmî takvim henüz açıklanmadı, kurala göre tahmin
  */
 export const takvim = [
+  // geçmiş kararlar sitede görünmez; faiz kartındaki "… kararında" cümlesi için tutulur
+  { tarih: '2026-10-22', tur: 'faiz', baslik: 'Faiz kararı', kurum: 'TCMB' },
   { tarih: '2026-12-10', tur: 'faiz', baslik: 'Faiz kararı', kurum: 'TCMB' },
   { tarih: '2026-12-17', tur: 'ozet', baslik: 'Faiz toplantısının özeti', kurum: 'TCMB' },
   { tarih: '2026-12-31', tur: 'asgari', baslik: '2027 asgari ücreti', kurum: 'ÇSGB', ay: true },

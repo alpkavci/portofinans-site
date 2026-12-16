@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ekDi, model, tufeHesapla, faizHesapla } from '../veri/model.js';
+import { readFileSync } from 'node:fs';
+import { ekDi, model, faizHesapla } from '../veri/model.js';
+import { tufeTablosu, tufeTablodan, faizTablosu } from '../veri/tcmb.js';
+
+const ornek = (f) => readFileSync(new URL('./ornek/' + f, import.meta.url), 'utf8');
 
 test('Türkçe ek', () => {
   assert.equal('%38' + ekDi('%38'), "%38'di");
@@ -31,26 +35,31 @@ test('ocakta asgari ücret eklenmemişse', () => {
   assert.equal(m.kartlar[3].metin, '2027 rakamı açıklanınca burada olacak.');
 });
 
-test('TÜFE hesabı: yıllık, önceki ay, 12 aylık ortalama', () => {
-  // her ay %2 artan endeks → yıllık %26,82
-  const seri = [];
-  for (let i = 0; i < 26; i++) {
-    const y = 2024 + Math.floor((i + 9) / 12), m = ((i + 9) % 12) + 1;
-    seri.push({ tarih: y + '-' + String(m).padStart(2, '0'), deger: 100 * 1.02 ** i });
-  }
-  const t = tufeHesapla(seri);
-  assert.equal(t.donem, '2026-11');
-  assert.equal(t.yillik, 26.82);
-  assert.equal(t.oncekiYillik, 26.82);
-  assert.equal(t.onIkiAylikOrtalama, 26.82);
+test('TCMB enflasyon sayfası: Kasım 2026 resmî rakamlarla aynı', () => {
+  const t = tufeTablodan(tufeTablosu(ornek('tcmb-tufe.html')));
+  assert.deepEqual(t, { donem: '2026-11', yillik: 30.08, oncekiYillik: 29.77, onIkiAylikOrtalama: 31.13 });
 });
 
-test('faiz: son karardan önceki oran ve bir yıl önce', () => {
-  const s = [
-    { tarih: '2025-12-12', deger: 38 }, { tarih: '2026-10-22', deger: 37 },
-    { tarih: '2026-10-23', deger: 36 }, { tarih: '2026-12-11', deger: 36 },
-  ];
-  assert.deepEqual(faizHesapla(s, '2026-12-16'), { oran: 36, oncesi: 36, birYilOnce: 38 });
-  const k = model({ faiz: { oran: 35, oncesi: 36.5, birYilOnce: 38 }, bugun: '2026-12-16' }).kartlar[0];
-  assert.equal(k.metin, "Merkez Bankası 10 Aralık kararında 1,5 puan indirdi. Bir yıl önce %38'di.");
+test('TCMB faiz sayfası', () => {
+  const s = faizTablosu(ornek('tcmb-faiz.html'));
+  assert.deepEqual(s.at(-1), { tarih: '2026-10-23', deger: 36 });
+  assert.deepEqual(faizHesapla(s, '2026-12-16'), { oran: 36, oncesi: 36, birYilOnce: 38, karar: '2026-12-10' });
+});
+
+test('faiz: karar günü tablo daha değişmemişse önceki karar anlatılır', () => {
+  const s = faizTablosu(ornek('tcmb-faiz.html'));
+  // 10 Aralık kararı günü ve ertesi gün: "değiştirmedi" demek için erken
+  assert.equal(faizHesapla(s, '2026-12-10').karar, '2026-10-22');
+  assert.equal(faizHesapla(s, '2026-12-11').karar, '2026-10-22');
+  assert.equal(faizHesapla(s, '2026-12-12').karar, '2026-12-10');
+  // 21 Ocak'ta indirim, 22 Ocak'ta yürürlükte: ertesi gün hemen görünür
+  const yeni = s.concat({ tarih: '2027-01-22', deger: 34.5 });
+  const f = faizHesapla(yeni, '2027-01-22');
+  assert.deepEqual(f, { oran: 34.5, oncesi: 36, birYilOnce: 38, karar: '2027-01-21' });
+  assert.equal(model({ faiz: f, bugun: '2027-01-22' }).kartlar[0].metin, "Merkez Bankası 21 Ocak kararında 1,5 puan indirdi. Bir yıl önce %38'di.");
+});
+
+test('eksik ay varsa kira hesabı yapılmaz', () => {
+  const t = tufeTablosu(ornek('tcmb-tufe.html')).filter((x) => x.donem !== '2026-03');
+  assert.equal(tufeTablodan(t), null);
 });

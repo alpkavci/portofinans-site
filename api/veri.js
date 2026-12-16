@@ -1,55 +1,33 @@
 /*
  * GET /api/veri
  * Sitedeki dört rakamı, takvimi ve son Instagram gönderilerini döndürür.
+ * Faiz ve enflasyon Merkez Bankası'nın herkese açık sayfalarından okunur (anahtar gerekmez).
  * Vercel önbelleği cevabı 6 saat saklar; yani kaynaklar günde en fazla birkaç kez sorgulanır.
  * Herhangi bir kaynak cevap vermezse o kısım veri/sabit.js'teki son bilinen değerle gelir.
  *
  * Ortam değişkenleri (Vercel > Settings > Environment Variables):
- *   EVDS_KEY          Merkez Bankası EVDS API anahtarı
  *   IG_TOKEN          Instagram uzun ömürlü erişim anahtarı (ilk kurulum)
  *   KV_REST_API_URL, KV_REST_API_TOKEN
  *                     Upstash Redis (Vercel Marketplace). Instagram anahtarını
  *                     kendiliğinden yenileyip saklamak için. Yoksa IG_TOKEN 60 gün sonra biter.
  */
-import { evds } from '../veri/sabit.js';
-import { model, tufeHesapla, faizHesapla, bugunTR, AYLAR } from '../veri/model.js';
+import { model, faizHesapla, bugunTR, AYLAR } from '../veri/model.js';
+import { TCMB_SAYFA, tufeTablosu, tufeTablodan, faizTablosu } from '../veri/tcmb.js';
 
 const BEKLE = 8000;
 
-async function getir(url, secenek = {}) {
+async function getir(url, secenek = {}, metin = false) {
   const ac = new AbortController();
   const z = setTimeout(() => ac.abort(), BEKLE);
   try {
     const r = await fetch(url, { ...secenek, signal: ac.signal });
     if (!r.ok) throw new Error(url.split('?')[0] + ' → ' + r.status);
-    return await r.json();
+    return metin ? await r.text() : await r.json();
   } finally {
     clearTimeout(z);
   }
 }
-
-/* ---------- EVDS ---------- */
-
-function gg(d) {
-  return String(d.getUTCDate()).padStart(2, '0') + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + d.getUTCFullYear();
-}
-// EVDS tarihleri: "2026-11", "2026-11-03", "03-11-2026" → "2026-11" / "2026-11-03"
-function tarihCoz(t) {
-  t = String(t).trim();
-  let m = t.match(/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/);
-  if (m) return m[1] + '-' + m[2].padStart(2, '0') + (m[3] ? '-' + m[3].padStart(2, '0') : '');
-  m = t.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
-  if (m) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
-  return null;
-}
-export async function evdsSeri(kod, gunGeri, anahtar) {
-  const bit = new Date(), bas = new Date(Date.now() - gunGeri * 864e5);
-  const url = evds.adres + 'series=' + kod + '&startDate=' + gg(bas) + '&endDate=' + gg(bit) + '&type=json';
-  const j = await getir(url, { headers: { key: anahtar } });
-  const alan = kod.replace(/\./g, '_');
-  return (j.items || []).map((x) => ({ tarih: tarihCoz(x.Tarih), deger: x[alan] == null || x[alan] === '' ? NaN : Number(String(x[alan]).replace(',', '.')) }))
-    .filter((x) => x.tarih);
-}
+const sayfa = (url) => getir(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; portofinans.com)', Accept: 'text/html' } }, true);
 
 /* ---------- Instagram ---------- */
 
@@ -103,21 +81,16 @@ export async function igGonderiler() {
 
 /* ---------- cevap ---------- */
 
-export async function veriTopla(env = process.env) {
+export async function veriTopla() {
   const bugun = bugunTR();
   const notlar = [];
   let faiz = null, tufe = null, gonderiler = null;
 
-  if (env.EVDS_KEY) {
-    const [f, t] = await Promise.allSettled([
-      evdsSeri(evds.politikaFaizi, 420, env.EVDS_KEY),
-      evdsSeri(evds.tufe, 31 * 27, env.EVDS_KEY),
-    ]);
-    if (f.status === 'fulfilled') faiz = faizHesapla(f.value, bugun); else notlar.push('faiz: ' + f.reason.message);
-    if (t.status === 'fulfilled') tufe = tufeHesapla(t.value); else notlar.push('tufe: ' + t.reason.message);
-    if (f.status === 'fulfilled' && !faiz) notlar.push('faiz: seri boş');
-    if (t.status === 'fulfilled' && !tufe) notlar.push('tufe: seri kısa');
-  } else notlar.push('EVDS_KEY yok');
+  const [f, t] = await Promise.allSettled([sayfa(TCMB_SAYFA.faiz), sayfa(TCMB_SAYFA.tufe)]);
+  if (f.status === 'fulfilled') faiz = faizHesapla(faizTablosu(f.value), bugun); else notlar.push('faiz: ' + f.reason.message);
+  if (t.status === 'fulfilled') tufe = tufeTablodan(tufeTablosu(t.value)); else notlar.push('tufe: ' + t.reason.message);
+  if (f.status === 'fulfilled' && !faiz) notlar.push('faiz: tablo okunamadı');
+  if (t.status === 'fulfilled' && !tufe) notlar.push('tufe: tablo okunamadı');
 
   try { gonderiler = await igGonderiler(); if (!gonderiler) notlar.push('IG_TOKEN yok'); }
   catch (e) { notlar.push('instagram: ' + e.message); }
