@@ -30,7 +30,7 @@ import { model, AYLAR } from '../veri/model.js';
         for (var j = 0; j < order.length; j++) {
           var p = order[j];
           t += '<a class="post" href="' + p.u + '" target="_blank" rel="noopener" tabindex="-1">' +
-            '<img src="' + esc(p.src) + '"' + (p.buyuk !== p.src ? ' srcset="' + esc(p.src) + ' 480w, ' + esc(p.buyuk) + ' 864w" sizes="(min-width:1100px) 20vw, (min-width:760px) 25vw, 33vw"' : '') + ' width="864" height="1080" decoding="async" fetchpriority="low"' +
+            '<img src="' + esc(p.src) + '"' + (p.buyuk !== p.src ? ' srcset="' + esc(p.src) + ' 480w, ' + esc(p.buyuk) + ' 864w" sizes="(min-width:1100px) 20vw, (min-width:760px) 25vw, 33vw"' : '') + ' width="864" height="1080" onerror="this.parentNode.style.display=\'none\'" decoding="async" fetchpriority="low"' +
             ' alt="">' +
             '<span class="cap" aria-hidden="true"><span class="cap-meta"><span>' + esc(p.d || '@portofinans') + '</span><b>Instagram\'da aç</b></span>' + esc(p.c) + '</span></a>';
         }
@@ -84,7 +84,7 @@ import { model, AYLAR } from '../veri/model.js';
   function seritKur() {
     var s = '';
     P.slice(0, 6).forEach(function (p, i) {
-      s += '<a href="' + esc(p.u) + '" target="_blank" rel="noopener" style="--k:' + i + '"><img src="' + esc(p.src) + '"' + (p.buyuk !== p.src ? ' srcset="' + esc(p.src) + ' 480w, ' + esc(p.buyuk) + ' 864w" sizes="(max-width:980px) 33vw, 220px"' : '') + ' width="864" height="1080" loading="lazy" decoding="async" alt="PortoFinans gönderisi: ' + esc(p.c) + '"></a>';
+      s += '<a href="' + esc(p.u) + '" target="_blank" rel="noopener" style="--k:' + i + '"><img src="' + esc(p.src) + '"' + (p.buyuk !== p.src ? ' srcset="' + esc(p.src) + ' 480w, ' + esc(p.buyuk) + ' 864w" sizes="(max-width:980px) 33vw, 220px"' : '') + ' width="864" height="1080" onerror="this.parentNode.style.display=\'none\'" loading="lazy" decoding="async" alt="PortoFinans gönderisi: ' + esc(p.c) + '"></a>';
     });
     strip.innerHTML = s;
   }

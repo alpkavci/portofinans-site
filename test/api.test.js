@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { veriTopla } from '../api/veri.js';
+import { veriTopla, kisalt } from '../api/veri.js';
 
 const ornek = (f) => readFileSync(new URL('./ornek/' + f, import.meta.url), 'utf8');
 
@@ -58,4 +58,9 @@ test('Merkez Bankası cevap vermezse son bilinen değerler', async () => {
   assert.equal(m.kartlar[0].deger, 36);
   assert.equal(m.kartlar.length, 4);
   assert.ok(m.notlar.some((n) => n.startsWith('faiz:')));
+});
+
+test('başlık satırı ayrı gelir', () => {
+  assert.equal(kisalt("Borusan, ABD'nin çelik vergilerine karşı üretimi ABD'ye taşıdı\nABD'nin Türk çeliğine uyguladığı ek vergiler... #borusan"), "Borusan, ABD'nin çelik vergilerine karşı üretimi ABD'ye taşıdı");
+  assert.equal(kisalt('Kısa\nİkinci satır burada bitiyor ve devam ediyor.'), 'Kısa İkinci satır burada bitiyor ve devam ediyor.');
 });

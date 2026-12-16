@@ -65,8 +65,11 @@ async function igAnahtar() {
   return tok;
 }
 
-function kisalt(c) {
-  c = (c || '').replace(/#[\p{L}\d_]+/gu, '').replace(/\s+/g, ' ').trim();
+export function kisalt(c) {
+  const satirlar = String(c || '').split(/\n+/).map((x) => x.replace(/#[\p{L}\d_]+/gu, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  // gönderilerin ilk satırı başlık: yeterince uzunsa yalnız onu göster
+  if (satirlar.length > 1 && satirlar[0].length >= 25) c = satirlar[0];
+  else c = satirlar.join(' ');
   const nokta = c.search(/[.!?](\s|$)/);
   if (nokta > 40 && nokta < 220) c = c.slice(0, nokta + 1);
   return c.length > 220 ? c.slice(0, 217).replace(/\s\S*$/, '') + '…' : c;
@@ -124,8 +127,8 @@ export default async function handler(req, res) {
     m = model({});
     m.notlar = ['hata: ' + e.message];
   }
-  // Tarayıcı 10 dk, Vercel önbelleği 6 saat saklar; süre dolunca eskisini gösterirken arkada yeniler.
-  res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=21600, stale-while-revalidate=604800');
+  // Tarayıcı 10 dk, Vercel önbelleği 6 saat saklar; süre dolunca eskisini (en fazla 1 gün) gösterirken arkada yeniler. Instagram görsel adresleri birkaç günde geçersizleştiği için daha uzun tutulmaz.
+  res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=21600, stale-while-revalidate=86400');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.status(200).send(JSON.stringify(m));
 }
