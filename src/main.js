@@ -232,7 +232,7 @@ import { model, AYLAR } from '../veri/model.js';
   fetch('/api/veri').then(function (r) { return r.ok ? r.json() : null; }).then(function (y) {
     if (!y || !y.kartlar) return;
     kartlariYaz(y);
-    if (y.gonderiler && y.gonderiler.length >= 6 && y.gonderiler[0].u !== P[0].u) {
+    if (y.gonderiler && y.gonderiler.length >= 6 && y.gonderiler[0].src !== P[0].src) {
       P = y.gonderiler; lastCols = 0; buildWall(); seritKur();
     }
   }).catch(function () {});
