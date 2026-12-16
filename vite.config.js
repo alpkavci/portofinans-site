@@ -1,21 +1,6 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
+import { defineConfig } from 'vite';
 
+// Paketlenen js/css "_/" altına, görseller "assets/" altına: ikisinin önbellek süresi farklı.
 export default defineConfig({
-  plugins: [
-    react(),
-    tailwindcss(),
-  ],
-  server: {
-    proxy: {
-      // BIST verisi için Yahoo Finance proxy (CORS bypass, sadece dev)
-      '/api/yahoo': {
-        target: 'https://query1.finance.yahoo.com',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/yahoo/, ''),
-        secure: true,
-      },
-    },
-  },
-})
+  build: { target: 'es2018', assetsDir: '_' },
+});

@@ -1,16 +1,26 @@
-# React + Vite
+# portofinans.com
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Tek sayfalık PortoFinans sitesi (Vite, çerçevesiz).
 
-Currently, two official plugins are available:
+- `index.html`, `src/stil.css`, `src/main.js`: sayfa
+- `api/veri.js`: `/api/veri`. Faiz ve enflasyonu Merkez Bankası EVDS'ten, son gönderileri Instagram'dan alır. 6 saat önbellekte tutar.
+- `veri/sabit.js`: elle tutulan tek dosya. Asgari ücret, veri takvimi ve servisler çalışmazsa gösterilen son değerler burada.
+- `veri/model.js`: rakamlardan kart metinlerini üretir. Sunucu ve tarayıcı ortak kullanır.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Ortam değişkenleri (Vercel)
 
-## React Compiler
+| Ad | Ne için |
+|---|---|
+| `EVDS_KEY` | evds3.tcmb.gov.tr profil sayfasındaki API anahtarı |
+| `IG_TOKEN` | Instagram uzun ömürlü erişim anahtarı |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash Redis. Instagram anahtarını kendiliğinden yeniler. |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Anahtarlar yoksa site `veri/sabit.js`'teki değerlerle çalışır.
 
-## Expanding the ESLint configuration
+## Komutlar
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```
+npm install
+npm test                                   # hesap ve API testleri
+npm run build && node scripts/yerel.mjs    # http://localhost:5190
+```
